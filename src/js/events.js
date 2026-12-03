@@ -1,0 +1,129 @@
+/* ============ 5. EVENTS ============ */
+const open = async () => setLib(await Host.pick());
+const clearQ = () => {q = ''; $('#q').value = ''};
+function askForAlbumName(initial){
+  const dialog = $('#renameDialog'), form = $('#renameForm'), input = $('#renameInput'), cancel = $('#renameCancel');
+  input.value = initial;
+  return new Promise(resolve => {
+    let result = null;
+    const finish = value => {result = value; if (dialog.open) dialog.close()};
+    const submit = e => {e.preventDefault(); finish(input.value)};
+    const cancelClick = () => finish(null);
+    const cancelKey = e => {e.preventDefault(); finish(null)};
+    const closed = () => {
+      form.removeEventListener('submit', submit); cancel.removeEventListener('click', cancelClick);
+      dialog.removeEventListener('cancel', cancelKey); resolve(result);
+    };
+    form.addEventListener('submit', submit); cancel.addEventListener('click', cancelClick);
+    dialog.addEventListener('cancel', cancelKey); dialog.addEventListener('close', closed, {once: true});
+    dialog.showModal(); input.focus(); input.select();
+  });
+}
+$('#open').onclick = open;
+let hist = [{kind: 'home'}], hi = 0;
+function syncNav(){$('#back').disabled = hi <= 0; $('#fwd').disabled = hi >= hist.length - 1}
+const vkey = o => o.kind + '|' + (o.path || '');
+function nav(v){
+  if (vkey(hist[hi]) !== vkey(v)){hist[hi].q = q; hist = hist.slice(0, hi + 1); hist.push(v); hi++}
+  else hist[hi].q = '';
+  view = hist[hi]; clearQ(); syncNav(); render();
+}
+function stepHist(d){
+  const i = hi + d; if (i < 0 || i >= hist.length) return;
+  hist[hi].q = q; hi = i; view = hist[i]; q = hist[i].q || ''; $('#q').value = q; syncNav(); render();
+}
+$('#home').onclick = () => nav({kind: 'home'});
+$('#lyrBtn').onclick = () => view.kind === 'lyrics' && !q && hi > 0 ? stepHist(-1) : nav({kind: 'lyrics'});
+$('#back').onclick = () => stepHist(-1);
+$('#fwd').onclick = () => stepHist(1);
+addEventListener('mouseup', e => {if (e.button === 3 || e.button === 4){e.preventDefault(); stepHist(e.button === 3 ? -1 : 1)}});
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (k === 's' || k === 'r')){e.preventDefault(); $(k === 's' ? '#shuf' : '#rep').click()}
+  else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){e.preventDefault(); stepHist(e.key === 'ArrowLeft' ? -1 : 1)}
+});
+function session(t, m = {}){
+  if (!('mediaSession' in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({title: m.title || t.name, artist: m.artist || '', album: m.album || album(t.dir), artwork: m.pic ? [{src: m.pic, sizes: '512x512'}] : []});
+}
+if ('mediaSession' in navigator){
+  const h = (a, f) => {try{navigator.mediaSession.setActionHandler(a, f)}catch(e){}};
+  h('play', () => au.play()); h('pause', () => au.pause());
+  h('previoustrack', () => $('#prev').click()); h('nexttrack', () => step(1));
+  h('seekto', d => {au.currentTime = d.seekTime});
+}
+syncNav();
+
+/* rescan folders: picks up files added while the app is open */
+let scanning = false, lastScan = Date.now();
+async function rescan(manual){
+  if (scanning || !sources.length) return false;
+  scanning = true; $('#refBtn').classList.add('spin'); let changed = false;
+  try{
+    const next = [];
+    for (const s of sources){
+      let l = null;
+      try{l = s.handle ? await fromHandle(s.handle) : (s.path && Host.reload ? await Host.reload(s) : null)}catch(e){}
+      if (!l || !l.all.length){next.push(s); continue}
+      place(l, s.name); l.key = s.key;
+      const old = new Map(s.all.map(t => [t.path, t]));
+      if (l.all.length === s.all.length && l.all.every(t => old.has(t.path)) && (l.lrcs || []).sort().join('|') === (s.lrcs || []).sort().join('|')){next.push(s); continue}
+      l.all.forEach(t => {const o = old.get(t.path); if (o){t.meta = o.meta; t.dur = o.dur}});
+      changed = true; next.push(l);
+    }
+    if (changed){
+      sources = next;
+      const by = new Map(next.flatMap(s => s.all).map(t => [t.path, t])), re = t => by.get(t.path) || t;
+      cur = cur && re(cur); queue = queue.map(re); base = base.map(re);
+      afterSources(); const m = $('#main'), st = m.scrollTop; render(); m.scrollTop = st;
+    }
+  } finally {
+    if (manual) await new Promise(r => setTimeout(r, 600));
+    scanning = false; $('#refBtn').classList.remove('spin');
+  }
+  return changed;
+}
+$('#refBtn').onclick = () => {lastScan = Date.now(); rescan(true)};
+const autoScan = () => {if (document.visibilityState === 'visible' && Date.now() - lastScan > 3000){lastScan = Date.now(); rescan()}};
+addEventListener('focus', autoScan); document.addEventListener('visibilitychange', autoScan);
+$('#q').oninput = e => {q = e.target.value.trim(); render()};
+$('#mute').onclick = () => {au.muted = !au.muted; syncVol()};
+$('#coverIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !lib) return;
+  const k = akey(lib.nodes[view.path] || lib.root);
+  await Host.saveCover(k, f); covers[k] = URL.createObjectURL(f); paintCovers();
+};
+document.addEventListener('click', async e => {
+  const at = s => e.target.closest(s);
+  const act = at('[data-act]'), currentFav = at('[data-current-fav]'), fav = at('[data-fav]'), go = at('[data-go]'), row = at('.row[data-i]'), rf = at('[data-rf]');
+  if (currentFav){toggleFavorite(cur); return}
+  if (act){
+    const a = act.dataset.act, n = lib && (lib.nodes[view.path] || lib.root);
+    if (a === 'open') return open();
+    if (a === 'showall'){const c = $('.cards'); c.classList.toggle('all'); act.textContent = c.classList.contains('all') ? 'Show less' : 'Show all'; return}
+    if (a === 'rm'){sources.splice(+act.dataset.s, 1); afterSources(); return render()}
+    if (a === 'theme'){localStorage.setItem('simple.theme', act.dataset.v); const t = act.dataset.v, r = document.documentElement; t === 'system' ? delete r.dataset.theme : r.dataset.theme = t; return render()}
+    if (a === 'cover') return $('#coverIn').click();
+    if (a === 'shuf') return startShuffle(n.tracks);
+    if (a === 'shufall') return startShuffle(deep(n));
+    if (a === 'rename'){
+      const v = await askForAlbumName(album(n)); if (v === null) return;
+      const s = v.trim(); if (s && s !== n.name) names[akey(n)] = s; else delete names[akey(n)];
+      put('simple.names', names); if (cur) $('#pFolder').textContent = album(cur.dir); return render();
+    }
+  }
+  if (fav){
+    toggleFavorite(shown[fav.dataset.fav]);
+    return !q && view.kind === 'fav' ? render() : undefined;
+  }
+  if (at('[data-settings]')) return nav({kind: 'settings'});
+  if (at('[data-fav-view]')) return nav({kind: 'fav'});
+  if (go) return nav({kind: 'folder', path: go.dataset.go});
+  if (rf) return setLib(await Host.openRecent(recentFolders[rf.dataset.rf]));
+  const ly = at('.lyr.sync p'); if (ly && lyr){au.currentTime = lyr.lines[+ly.dataset.i].t / 1000; return}
+  if (row){
+    const t = shown[row.dataset.i];
+    if (t === cur){if (au.paused) au.play(); else au.pause(); return}
+    return play(t, [...shown]);
+  }
+});

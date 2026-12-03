@@ -1,0 +1,17 @@
+:root{--bg:#f5f2ea;--bg-soft:#efebe1;--ink:#1a1a17;--ink-2:#55534c;--ink-3:#8a877d;--line:#dcd8cc;
+--serif:"Instrument Serif",Georgia,serif;--sans:"Geist","Helvetica Neue",Arial,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14140f;--bg-soft:#1c1c17;--ink:#f0ede4;--ink-2:#a8a598;--ink-3:#77746a;--line:#2c2c25}}
+:root[data-theme=dark]{--bg:#14140f;--bg-soft:#1c1c17;--ink:#f0ede4;--ink-2:#a8a598;--ink-3:#77746a;--line:#2c2c25;color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+html{color-scheme:light dark}
+*{box-sizing:border-box}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-button,::-webkit-scrollbar-corner{display:none}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background-color:transparent;border:3px solid transparent;background-clip:padding-box;border-radius:8px;transition:background-color .25s}
+.scrolling::-webkit-scrollbar-thumb,::-webkit-scrollbar-thumb:hover{background-color:var(--ink-3)}
+@media(pointer:coarse){::-webkit-scrollbar{width:16px;height:16px}::-webkit-scrollbar-thumb{border-width:4px}}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--ink-3) transparent}}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}

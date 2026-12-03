@@ -1,0 +1,29 @@
+{
+  "name": "simple-music",
+  "productName": "Simple",
+  "version": "0.1.0",
+  "description": "Simple, a local folder-based music player",
+  "author": "Simple <simple@example.com>",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win",
+    "build:linux": "electron-builder --linux",
+    "build": "electron-builder --win --linux"
+  },
+  "devDependencies": {
+    "electron": "^44.9.0",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.simple.music",
+    "productName": "Simple",
+    "asar": true,
+    "files": ["main.js", "preload.js", "src/**/*", "build/icon.png"],
+    "directories": { "output": "dist" },
+    "win": { "icon": "build/icon.png", "target": [ { "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] } ] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "linux": { "icon": "build/icon.png", "category": "Audio", "maintainer": "Simple <simple@example.com>", "target": ["AppImage", "deb"] }
+  }
+}
