@@ -41,13 +41,15 @@ Then loads the JS files in this exact order (they share one global scope, no mod
 4. `js/state.js`
 5. `js/render.js`
 6. `js/player.js`
-7. `js/metadata.js`
-8. `js/lyrics.js`
-9. `js/card.js`
-10. `js/queue.js`
-11. `js/events.js`
-12. `js/layout.js`
-13. `js/main.js`
+7. `js/settings.js`
+8. `js/tracks.js`
+9. `js/metadata.js`
+10. `js/lyrics.js`
+11. `js/card.js`
+12. `js/queue.js`
+13. `js/events.js`
+14. `js/layout.js`
+15. `js/main.js`
 
 Markup includes the header (back/fwd/home/settings/refresh/search/info), sidebar (folder tree + "Open folder"), main content area, resizable panes, footer player bar (shuffle/prev/play/next/repeat, seek, volume, mute, favorites, lyrics), fallback file inputs, `<audio>` element, and a rename-album dialog.
 
@@ -77,6 +79,8 @@ Markup includes the header (back/fwd/home/settings/refresh/search/info), sidebar
 | `js/state.js` | Application state: current sources, folders, tracks, queue, playing track, recents, covers, settings. Central store read by render/player/etc. |
 | `js/render.js` | DOM rendering: folder tree, track/album lists, now-playing UI, search results, info panel. Reads from `state`. |
 | `js/player.js` | Audio playback control: `<audio>` element management, play/pause, prev/next, seek, volume, mute, Media Session API integration (hardware media keys). |
+| `js/settings.js` | Output device selection, zoom and hardware acceleration controls. |
+| `js/tracks.js` | Track rows: columns, artist folder links, row artwork. |
 | `js/metadata.js` | Audio metadata parsing (ID3-ish): title, artist, album, duration, embedded cover art extraction from audio files. |
 | `js/lyrics.js` | `.lrc` lyrics file reading and timed display synchronized with playback position. |
 | `js/card.js` | Album/track card UI: detail view, cover art display, rename album dialog. |

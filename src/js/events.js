@@ -68,7 +68,7 @@ async function rescan(manual){
       place(l, s.name); l.key = s.key;
       const old = new Map(s.all.map(t => [t.path, t]));
       if (l.all.length === s.all.length && l.all.every(t => old.has(t.path)) && (l.lrcs || []).sort().join('|') === (s.lrcs || []).sort().join('|')){next.push(s); continue}
-      l.all.forEach(t => {const o = old.get(t.path); if (o){t.meta = o.meta; t.dur = o.dur}});
+      l.all.forEach(t => {const o = old.get(t.path); if (o){t.meta = o.meta; t.info = o.info; t.thumb = o.thumb; t.dur = o.dur}});
       changed = true; next.push(l);
     }
     if (changed){
@@ -103,13 +103,16 @@ document.addEventListener('click', async e => {
     if (a === 'showall'){const c = $('.cards'); c.classList.toggle('all'); act.textContent = c.classList.contains('all') ? 'Show less' : 'Show all'; return}
     if (a === 'rm'){sources.splice(+act.dataset.s, 1); afterSources(); return render()}
     if (a === 'theme'){localStorage.setItem('simple.theme', act.dataset.v); const t = act.dataset.v, r = document.documentElement; t === 'system' ? delete r.dataset.theme : r.dataset.theme = t; return render()}
+    if (a === 'zoom') return window.native.zoom(+act.dataset.v);
+    if (a === 'hw'){await window.native.setHwAccel(act.dataset.v === '1'); return render()}
+    if (a === 'relaunch') return window.native.relaunch();
     if (a === 'cover') return $('#coverIn').click();
     if (a === 'shuf') return startShuffle(n.tracks);
     if (a === 'shufall') return startShuffle(deep(n));
     if (a === 'rename'){
       const v = await askForAlbumName(album(n)); if (v === null) return;
       const s = v.trim(); if (s && s !== n.name) names[akey(n)] = s; else delete names[akey(n)];
-      put('simple.names', names); if (cur) $('#pFolder').textContent = album(cur.dir); return render();
+      put('simple.names', names); syncNowArtist(); return render();
     }
   }
   if (fav){

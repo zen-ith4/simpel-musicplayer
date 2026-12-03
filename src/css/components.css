@@ -47,8 +47,9 @@
 .view-toggle{width:34px;height:34px;display:grid;place-items:center;border-radius:5px;color:var(--ink-2);flex:none}
 .view-toggle:hover,.view-toggle.on{background:var(--bg-soft);color:var(--ink)}
 .view-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-.folder-track-list.compact .row{padding-top:4px;padding-bottom:4px}
-.folder-track-list.compact .row .t .album-link{display:none}
+.pick{width:100%;max-width:420px;height:38px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.pick:focus{outline:0;border-color:var(--ink)}
+.meta.hint{margin:10px 0;font-size:13px}
 .row.s{cursor:default}.row.s:hover{background:none}
 .seg{display:flex}.seg button{padding:6px 16px;border:1px solid var(--line);margin-left:-1px}
 .seg button:first-child{margin-left:0;border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}

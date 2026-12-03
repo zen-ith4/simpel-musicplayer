@@ -89,4 +89,4 @@ async function readMeta(t){
   }catch(e){}
   return m;
 }
-const getMeta = t => t.meta ||= readMeta(t);
+const getMeta = t => t.meta ||= readMeta(t).then(m => (t.info = m));

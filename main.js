@@ -10,6 +10,34 @@ const data = f => path.join(app.getPath('userData'), f);
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(data(f), 'utf8')) } catch { return d } };
 const writeJson = (f, v) => fs.writeFileSync(data(f), JSON.stringify(v));
 
+const settings = () => readJson('settings.json', {});
+const saveSettings = patch => writeJson('settings.json', { ...settings(), ...patch });
+// must be decided before the app is ready, so changing it needs a restart
+const hwActive = settings().hwAccel !== false;
+if (!hwActive) { app.disableHardwareAcceleration(); app.commandLine.appendSwitch('disable-gpu'); }
+
+// d: 1 = bigger, -1 = smaller, 0 = reset, undefined = just read
+function zoom(d) {
+  let z = settings().zoom || 1;
+  if (d === undefined) return z;
+  z = d === 0 ? 1 : Math.min(1.8, Math.max(0.6, Math.round((z + d * 0.1) * 10) / 10));
+  saveSettings({ zoom: z });
+  win.webContents.setZoomFactor(z);
+  win.webContents.send('zoomed', z);
+  return z;
+}
+const ZOOM_KEYS = { Equal: 1, NumpadAdd: 1, Minus: -1, NumpadSubtract: -1, Digit0: 0, Numpad0: 0 };
+
+ipcMain.handle('getSettings', () => ({ hwAccel: settings().hwAccel !== false, hwActive }));
+ipcMain.handle('setHwAccel', (_e, on) => saveSettings({ hwAccel: !!on }));
+ipcMain.handle('zoom', (_e, d) => zoom(d));
+ipcMain.handle('relaunch', () => {
+  // AppImage and Windows portable builds run from a temp folder, so restart the original file
+  const execPath = process.env.APPIMAGE || process.env.PORTABLE_EXECUTABLE_FILE;
+  app.relaunch(execPath ? { execPath, args: process.argv.slice(1) } : undefined);
+  app.quit();
+});
+
 async function walk(dir, rel, out) {
   let ents;
   try { ents = await fs.promises.readdir(dir, { withFileTypes: true }) } catch { return }
@@ -63,6 +91,13 @@ function createWindow() {
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', e => e.preventDefault());
+  // e.code is the physical key, so this also works with a Persian keyboard layout
+  win.webContents.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown' || !(input.control || input.meta) || input.alt || !(input.code in ZOOM_KEYS)) return;
+    e.preventDefault();
+    zoom(ZOOM_KEYS[input.code]);
+  });
+  win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(zoom()));
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 

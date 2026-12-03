@@ -19,7 +19,7 @@ Replace `build/icon.png` (512x512 or larger) with your own icon, and set your na
 - `src/index.html`: the page skeleton (markup only). It links the files below.
 - `src/css/`: styles, loaded in this order: fonts, base, layout, tracklist, player, components, responsive.
 - `src/js/`: plain scripts that share one global scope (no modules, so it also works from `file://`). **Load order matters** and is set in `index.html`:
-  theme, host (browser file access), host-electron (overrides Host when `window.native` exists), state, render, player, metadata, lyrics, card, queue, events, layout, main (boot).
+  theme, host (browser file access), host-electron (overrides Host when `window.native` exists), state, render, player, settings, tracks, metadata, lyrics, card, queue, events, layout, main (boot).
 - `src/fonts/`: bundled fonts, so it works offline.
 
 ## About "no source code on the user's system"

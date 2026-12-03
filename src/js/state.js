@@ -7,7 +7,7 @@ const store = (k, d) => JSON.parse(localStorage.getItem(k) || d), put = (k, v) =
 let names = store('simple.names', '{}'), favs = new Set(store('simple.favs', '[]')), covers = {};
 const tkey = t => t.path, akey = n => n.path.includes('/') ? n.path : n.path + '/', album = n => names[akey(n)] || n.name;
 const fmt = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '–:––';
-let base = [], shuf = false, rep = 0, cardOn = localStorage.getItem('simple.card') === '1', lib = null, view = {kind: 'home'}, q = '', folderQ = '', folderSort = localStorage.getItem('simple.folderSort') || 'recent', folderCompact = localStorage.getItem('simple.folderCompact') === '1', shown = [], queue = [], cur = null, curUrl = null, recentFolders = [], sources = [];
+let base = [], shuf = false, rep = 0, cardOn = localStorage.getItem('simple.card') === '1', lib = null, view = {kind: 'home'}, q = '', folderQ = '', folderQPath = null, folderSort = localStorage.getItem('simple.folderSort') || 'recent', shown = [], queue = [], cur = null, curUrl = null, recentFolders = [], sources = [];
 let firstSeen = store('simple.firstSeen', '{}');
 const played = () => JSON.parse(localStorage.getItem('sada.played') || '[]'), pk = p => p.lib ? p.lib + '/' + p.path : p.path;
 

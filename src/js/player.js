@@ -5,7 +5,7 @@ async function play(t, list){
   if (list) setQueue(list, t); cur = t; markPlaying(); syncCurrentFavorite();
   if (curUrl) URL.revokeObjectURL(curUrl);
   curUrl = await Host.url(t); au.src = curUrl; au.play();
-  $('#pTitle').textContent = t.name; $('#pFolder').textContent = album(t.dir);
+  $('#pTitle').textContent = t.name; syncNowArtist();
   const pc = $('#pCov'); delete pc.dataset.locked; pc.classList.remove('mos'); pc.style.visibility = 'visible'; pc.dataset.cov = akey(t.dir); pc.dataset.node = t.dir.path; pc.style.backgroundImage = ''; pc.textContent = (album(t.dir)[0] || '').toUpperCase(); paintCovers();
   renderCard(); session(t); if (view.kind === 'lyrics' && !q) renderLyrics($('#main')); getMeta(t).then(m => {if (cur === t) session(t, m); if (cur === t && m.pic){pc.style.backgroundImage = `url("${m.pic}")`; pc.textContent = ''; pc.classList.remove('mos'); pc.dataset.locked = '1'}});
   const p = played().filter(x => pk(x) !== t.path);
@@ -35,4 +35,4 @@ const WAVES = ['M16 9.5a3.5 3.5 0 010 5', 'M16 9.5a3.5 3.5 0 010 5M18.5 7a7 7 0 
 function syncVol(){const v = au.volume; $('#vw').setAttribute('d', au.muted || v === 0 ? 'M17 9l5 6M22 9l-5 6' : WAVES[v > .7 ? 2 : v > .3 ? 1 : 0])}
 $('#vol').oninput = e => {au.volume = e.target.value; if (au.muted && au.volume > 0) au.muted = false; syncVol()};
 au.volume = .8; syncVol();
-addEventListener('keydown', e => {if (e.code === 'Space' && !/INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault(); $('#play').click()}});
+addEventListener('keydown', e => {if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault(); $('#play').click()}});

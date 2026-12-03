@@ -10,5 +10,10 @@ contextBridge.exposeInMainWorld('native', {
   recents: () => ipcRenderer.invoke('recents'),
   addRecent: (name, p) => ipcRenderer.invoke('addRecent', name, p),
   saveCover: (key, buf, name) => ipcRenderer.invoke('saveCover', key, buf, name),
-  allCovers: () => ipcRenderer.invoke('covers')
+  allCovers: () => ipcRenderer.invoke('covers'),
+  getSettings: () => ipcRenderer.invoke('getSettings'),
+  setHwAccel: on => ipcRenderer.invoke('setHwAccel', on),
+  zoom: d => ipcRenderer.invoke('zoom', d),
+  onZoom: cb => ipcRenderer.on('zoomed', (_e, z) => cb(z)),
+  relaunch: () => ipcRenderer.invoke('relaunch')
 });

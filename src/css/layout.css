@@ -8,7 +8,7 @@ aside{border-right:1px solid var(--line);padding:24px 16px;overflow:auto;display
 .nav button,.tree button{display:block;width:100%;text-align:left;padding:5px 8px;border-radius:6px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nav button:hover,.tree button:hover{background:var(--bg-soft)}
 .nav button.on,.tree button.on{background:var(--bg-soft);color:var(--ink)}
-main{overflow:auto;padding:48px 48px 64px;animation:in .2s ease-out}
+main{container-type:inline-size;overflow:auto;padding:48px 48px 64px;animation:in .2s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){main{animation:none}}
 .inner{max-width:none}
