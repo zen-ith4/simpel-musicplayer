@@ -8,7 +8,7 @@ A folder-based local music player built with Electron (with a Tauri v2 backend a
 
 | File | Purpose |
 |------|---------|
-| `package.json` | Project manifest. Defines Electron scripts (`start`, `build`, `build:win`, `build:linux`), Tauri scripts (`tauri`, `tauri:dev`, `tauri:build`), dev dependencies (`electron`, `electron-builder`, `@tauri-apps/cli`), and Electron builder configuration (app ID, icon, output dir, NSIS/Win/Linux targets). |
+| `package.json` | Project manifest. Defines Electron scripts (`start`, `build`, `build:win`, `build:linux`), Tauri scripts (`tauri`, `tauri:dev`, `tauri:build`), `test` (`node --test`), dev dependencies (`electron`, `electron-builder`, `@tauri-apps/cli`), and Electron builder configuration (app ID, icon, output dir, NSIS/Win/Linux targets). |
 | `main.js` | Electron main process. Creates the app window, exposes IPC handlers (`pick`, `scan`, `read`, `readText`, `size`, `sources`, `setSources`, `recents`, `addRecent`, `saveCover`, `covers`), and manages saved sources/recents/covers inside the userData folder. |
 | `preload.js` | Preload script bridging main process and renderer. Exposes a safe `window.native` API via `contextBridge` so the page can pick folders, scan, read audio bytes/text, manage sources/recents/covers, without giving the renderer direct Node access. |
 | `README.md` | User-facing guide: how to run (`npm install && npm start`), how to build for Windows/Linux, where things live, and notes about `app.asar` packaging. |
@@ -33,7 +33,9 @@ The page skeleton and markup only. Loads the CSS files in this order:
 4. `css/tracklist.css`
 5. `css/player.css`
 6. `css/components.css`
-7. `css/responsive.css`
+7. `css/queue.css`
+8. `css/equalizer.css`
+9. `css/responsive.css`
 
 Then loads the JS files in this exact order (they share one global scope, no modules):
 1. `js/theme.js`
@@ -49,11 +51,12 @@ Then loads the JS files in this exact order (they share one global scope, no mod
 11. `js/lyrics.js`
 12. `js/card.js`
 13. `js/queue.js`
-14. `js/events.js`
-15. `js/layout.js`
-16. `js/main.js`
+14. `js/eq.js`
+15. `js/events.js`
+16. `js/layout.js`
+17. `js/main.js`
 
-Markup includes the header (back/fwd/home/settings/refresh/search/info), sidebar (folder tree + "Open folder"), main content area, resizable panes, footer player bar (shuffle/prev/play/next/repeat, seek, volume, mute, favorites, lyrics), fallback file inputs, `<audio>` element, and a rename-album dialog.
+Markup includes the header (back/fwd/home/settings/queue/equalizer/refresh/search/info), sidebar (folder tree + "Open folder"), main content area, resizable panes, footer player bar (shuffle/prev/play/next/repeat, seek, volume, mute, favorites, lyrics), fallback file inputs, `<audio>` element, rename-album dialog, queue-action dialog, and equalizer preset dialog.
 
 ---
 
@@ -67,6 +70,8 @@ Markup includes the header (back/fwd/home/settings/refresh/search/info), sidebar
 | `tracklist.css` | Styles for the track/album list rendering (rows, covers, titles, hover states). |
 | `player.css` | Footer player controls: buttons, seek bar, volume, now-playing info, toggle states (shuffle/repeat/favorite). |
 | `components.css` | Reusable UI components: buttons, inputs, dialogs, labels, badges. |
+| `queue.css` | Queue panel, rows, live playing/paused/ended and next indicators, active progress bar, drag/reorder indicators, queue badge, and queue dialog styles. |
+| `equalizer.css` | Equalizer panel, vertical band sliders, preamp, bass control, presets and responsive layout. |
 | `responsive.css` | Media queries and layout adjustments for narrow/wide viewports. |
 
 ---
@@ -78,7 +83,7 @@ Markup includes the header (back/fwd/home/settings/refresh/search/info), sidebar
 | `js/theme.js` | Theme handling: dark/light mode detection, `nativeTheme` sync, applying theme classes to `<html>`. |
 | `js/host.js` | Browser (non-Electron) host implementation. Provides file-picker/folder access via `<input type="file" webkitdirectory>` fallback when running in a plain browser. |
 | `js/host-electron.js` | Native host implementation. Overrides `Host` when `window.native` exists, delegating folder pick/scan/read/cover operations to the native backend (Electron preload or Tauri bridge). Uses `window.native.toUrl` when provided so media loads through the Tauri asset protocol. |
-| `js/host-tauri.js` | Tauri bridge. When `window.__TAURI__` is present it defines `window.native` (same API as `preload.js`) using Tauri `invoke`, events and `convertFileSrc`, plus the Ctrl/Cmd +/-/0 zoom shortcuts. |
+| `js/host-tauri.js` | Tauri bridge. When `window.__TAURI__` is present it defines `window.native` (same API as `preload.js`) using Tauri `invoke`, events and `convertFileSrc`, enables CORS mode on the audio element so the Web Audio equalizer can process asset-protocol media, plus the Ctrl/Cmd +/-/0 zoom shortcuts. |
 | `js/state.js` | Application state: current sources, folders, tracks, queue, playing track, recents, covers, settings. Central store read by render/player/etc. |
 | `js/render.js` | DOM rendering: folder tree, track/album lists, now-playing UI, search results, info panel. Reads from `state`. |
 | `js/player.js` | Audio playback control: `<audio>` element management, play/pause, prev/next, seek, volume, mute, Media Session API integration (hardware media keys). |
@@ -87,8 +92,9 @@ Markup includes the header (back/fwd/home/settings/refresh/search/info), sidebar
 | `js/metadata.js` | Audio metadata parsing (ID3-ish): title, artist, album, duration, embedded cover art extraction from audio files. |
 | `js/lyrics.js` | `.lrc` lyrics file reading and timed display synchronized with playback position. |
 | `js/card.js` | Album/track card UI: detail view, cover art display, rename album dialog. |
-| `js/queue.js` | Playback queue management: add/remove/reorder tracks, shuffle/repeat modes, next/previous track selection. |
-| `js/events.js` | Global event wiring: keyboard shortcuts (space, arrows, media keys), mouse back/forward, drag-to-resize panes, button clicks, drag-and-drop. |
+| `js/queue.js` | Playback queue entries and panel: add/remove/clear, Play Next, drag-and-drop and keyboard reorder, shuffle/repeat, previously/next selection, live row state/progress/next/badge updates, localStorage persistence/restore, unavailable-track handling. |
+| `js/eq.js` | 10-band Web Audio equalizer with dedicated bass low-shelf control: biquad filters, preamp, safety limiter, 11 built-in presets + Custom, custom preset save/rename/delete, persistence, output sink sync, and responsive UI. |
+| `js/events.js` | Global event wiring: keyboard shortcuts (space, arrows, media keys), mouse back/forward, drag-to-resize panes, button clicks, queue menus/actions, drag-and-drop. |
 | `js/layout.js` | Resizable pane logic: dragging the main grips to resize sidebar/main/info, double-click to reset/collapse. |
 | `js/main.js` | Boot script. Initializes everything: theme, host selection, state, event listeners, renders the initial view, opens last-used folder on startup. |
 
@@ -107,6 +113,18 @@ Bundled so the app works offline without fetching fonts from a CDN.
 
 ---
 
+## `tests/` — Automated tests
+
+| File | Purpose |
+|------|---------|
+| `tests/helpers.js` | Node `vm` loaders and lightweight DOM/localStorage/Web Audio stubs so the real scripts can be tested without a browser. |
+| `tests/queue.test.js` | Queue behavior: add/remove/clear, Play Next ordering, reorder/active tracking, duplicates, auto-advance/repeat, persistence and restore, unavailable URLs/files, media errors, library resync, row markup, and live panel/progress/badge updates. |
+| `tests/equalizer.test.js` | Equalizer behavior: graph construction/routing, filter types/Q/frequencies, dB gain units and smoothing, bass low-shelf control, all presets and reset, custom preset validation/persistence, Web Audio unsupported fallback, sink routing, and accessible UI markup. |
+
+Run with `npm test` (Node's built-in test runner, no extra dependencies).
+
+---
+
 ## How the pieces fit together
 
 1. **Boot:** `npm start` → Electron launches `main.js` → creates a window loading `src/index.html`. `npm run tauri:dev` / `npm run tauri:build` → Tauri builds and runs `src-tauri/` with the same `src/index.html`.
@@ -114,7 +132,7 @@ Bundled so the app works offline without fetching fonts from a CDN.
 3. **Host selection:** `js/host.js` is the browser fallback; `js/host-electron.js` overrides it when `window.native` exists (both Electron and Tauri).
 4. **State + Render:** `js/main.js` boots `state`, `render`, `player`, etc. User picks a folder → `native.pickFolder()`/`native.scan()` → file list returned → `state` updated → `render` draws the tree/tracklist.
 5. **Playback:** Clicking a track → `player` loads it into `<audio>`, `metadata` parses tags/cover, `lyrics` loads `.lrc` if present, Media Session handles hardware keys.
-6. **Persistence:** Sources, recents, and covers are saved as JSON files inside the app's data folder (Electron `userData`, or Tauri's app data dir such as `~/.local/share/com.simple.music`), not next to the app binary.
+6. **Persistence:** Sources, recents, and covers are saved as JSON files inside the app's data folder (Electron `userData`, or Tauri's app data dir such as `~/.local/share/com.simple.music`), not next to the app binary. The queue (`simple.queue.v1`) and equalizer settings/presets (`simple.eq.v1`) are saved in the renderer's `localStorage`.
 
 ---
 
