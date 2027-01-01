@@ -114,7 +114,7 @@ $('#refBtn').onclick = () => {lastScan = Date.now(); rescan(true)};
 const autoScan = () => {if (document.visibilityState === 'visible' && Date.now() - lastScan > 3000){lastScan = Date.now(); rescan()}};
 addEventListener('focus', autoScan); document.addEventListener('visibilitychange', autoScan);
 $('#q').oninput = e => {q = e.target.value.trim(); render()};
-$('#mute').onclick = () => {au.muted = !au.muted; syncVol()};
+$('#mute').onclick = () => {au.muted = !au.muted; syncVol(); persistVolume()};
 $('#coverIn').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f || !lib) return;
   const k = akey(lib.nodes[view.path] || lib.root);

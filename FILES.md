@@ -132,7 +132,7 @@ Run with `npm test` (Node's built-in test runner, no extra dependencies).
 3. **Host selection:** `js/host.js` is the browser fallback; `js/host-electron.js` overrides it when `window.native` exists (both Electron and Tauri).
 4. **State + Render:** `js/main.js` boots `state`, `render`, `player`, etc. User picks a folder → `native.pickFolder()`/`native.scan()` → file list returned → `state` updated → `render` draws the tree/tracklist.
 5. **Playback:** Clicking a track → `player` loads it into `<audio>`, `metadata` parses tags/cover, `lyrics` loads `.lrc` if present, Media Session handles hardware keys.
-6. **Persistence:** Sources, recents, and covers are saved as JSON files inside the app's data folder (Electron `userData`, or Tauri's app data dir such as `~/.local/share/com.simple.music`), not next to the app binary. The queue (`simple.queue.v1`) and equalizer settings/presets (`simple.eq.v1`) are saved in the renderer's `localStorage`.
+6. **Persistence:** Sources, recents, and covers are saved as JSON files inside the app's data folder (Electron `userData`, or Tauri's app data dir such as `~/.local/share/com.simple.music`), not next to the app binary. The queue (`simple.queue.v1`), equalizer settings/presets (`simple.eq.v1`) and volume/mute state (`simple.volume.v1`) are saved in the renderer's `localStorage`.
 
 ---
 

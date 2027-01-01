@@ -215,11 +215,29 @@ seek.onpointerdown = () => drag = true;
 addEventListener('pointerup', () => drag = false);
 const WAVES = ['M16 9.5a3.5 3.5 0 010 5', 'M16 9.5a3.5 3.5 0 010 5M18.5 7a7 7 0 010 10', 'M16 9.5a3.5 3.5 0 010 5M18.5 7a7 7 0 010 10M21 4.5a10.5 10.5 0 010 15'];
 function syncVol(){const v = au.volume; $('#vw').setAttribute('d', au.muted || v === 0 ? 'M17 9l5 6M22 9l-5 6' : WAVES[v > .7 ? 2 : v > .3 ? 1 : 0])}
-$('#vol').oninput = e => {au.volume = e.target.value; if (au.muted && au.volume > 0) au.muted = false; syncVol()};
-au.volume = .8; syncVol();
+const VOL_KEY = 'simple.volume.v1';
+function readSavedVolume(){
+  try{
+    const raw = localStorage.getItem(VOL_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object' || typeof data.volume !== 'number' || !Number.isFinite(data.volume)) return null;
+    return {volume: Math.min(1, Math.max(0, data.volume)), muted: !!data.muted};
+  }catch(e){console.warn('Could not read saved volume', e); return null}
+}
+function persistVolume(){
+  try{localStorage.setItem(VOL_KEY, JSON.stringify({volume: au.volume, muted: !!au.muted}))}
+  catch(e){console.warn('Could not save volume', e)}
+}
+const savedVolume = readSavedVolume();
+au.volume = savedVolume ? savedVolume.volume : .8;
+au.muted = savedVolume ? savedVolume.muted : false;
+$('#vol').value = au.volume;
+syncVol();
+$('#vol').oninput = e => {au.volume = Number(e.target.value); if (au.muted && au.volume > 0) au.muted = false; syncVol(); persistVolume()};
 addEventListener('keydown', e => {if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault(); $('#play').click()}});
-addEventListener('beforeunload', () => persistQueue());
-addEventListener('pagehide', () => persistQueue());
+addEventListener('beforeunload', () => {persistQueue(); persistVolume()});
+addEventListener('pagehide', () => {persistQueue(); persistVolume()});
 
 let audioErrorHandled = false;
 au.addEventListener('error', () => {
